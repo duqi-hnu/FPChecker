@@ -29,6 +29,8 @@ static const char *clang_fpc = CLANG_WRAPPER;
 static const char *clangpp_fpc = CLANGPP_WRAPPER;
 static const char *mpi_fpc = MPI_WRAPPER;
 static const char *mpipp_fpc = MPIPP_WRAPPER;
+static const char *fortran_fpc = FORTRAN_WRAPPER;
+static const char *mpifort_fpc = MPIFORT_WRAPPER;
 
 /** Return: one if the string t occurs at the end of the string s, and zero otherwise **/
 int str_end(const char *s, const char *t)
@@ -69,6 +71,48 @@ int isMPIPP(const char* filename) {
           );
 }
 
+int isFortran(const char* filename) {
+  return (str_end(filename, "/gfortran") ||
+          str_end(filename, "/ifort") ||
+          str_end(filename, "/ifx") ||
+          str_end(filename, "/flang") ||
+          str_end(filename, "/flang-new") ||
+          str_end(filename, "/nvfortran") ||
+          str_end(filename, "/pgfortran") ||
+          str_end(filename, "/pgf90") ||
+          str_end(filename, "/pgf95") ||
+          str_end(filename, "/f77") ||
+          str_end(filename, "/f90") ||
+          str_end(filename, "/ftn") ||
+          str_end(filename, "/xlf") ||
+          str_end(filename, "/xlf90") ||
+          str_end(filename, "/xlf95") ||
+          strcmp(filename, "gfortran")==0 ||
+          strcmp(filename, "ifort")==0 ||
+          strcmp(filename, "ifx")==0 ||
+          strcmp(filename, "flang")==0 ||
+          strcmp(filename, "flang-new")==0 ||
+          strcmp(filename, "nvfortran")==0 ||
+          strcmp(filename, "pgfortran")==0 ||
+          strcmp(filename, "pgf90")==0 ||
+          strcmp(filename, "pgf95")==0 ||
+          strcmp(filename, "f77")==0 ||
+          strcmp(filename, "f90")==0 ||
+          strcmp(filename, "ftn")==0 ||
+          strcmp(filename, "xlf")==0 ||
+          strcmp(filename, "xlf90")==0 ||
+          strcmp(filename, "xlf95")==0
+          );
+}
+
+int isMPIFortran(const char* filename) {
+  return (str_end(filename, "/mpif90") ||
+          str_end(filename, "/mpifort") ||
+          strcmp(filename, "mpif90")==0 ||
+          strcmp(filename, "mpifort")==0
+          );
+}
+
 void printEnvironment(char* const envp[]) {
   size_t elems = 0;
   while (envp != NULL) {
@@ -93,7 +137,7 @@ void copy_env_variables(char* const envp[], char *** new_envp) {
     ptr++;
   }
 
-  *new_envp = (char **)malloc(sizeof(char *)*elems+1); 
+  *new_envp = (char **)malloc(sizeof(char *) * (elems + 2));
   for (size_t i=0; i < elems; ++i) {
     (*new_envp)[i] = (char *)malloc(strlen(envp[i]) * sizeof(char) + 1);
     if (strstr (envp[i], "LD_PRELOAD=") == NULL) { // do not copy ld_preload
@@ -103,6 +147,17 @@ void copy_env_variables(char* const envp[], char *** new_envp) {
     }
   }
   (*new_envp)[elems] = NULL;
+}
+
+void add_env_variable(char ***envp, const char *name, const char *value) {
+  size_t elems = 0;
+  while ((*envp)[elems] != NULL)
+    elems++;
+
+  size_t var_size = strlen(name) + strlen(value) + 2;
+  (*envp)[elems] = (char *)malloc(var_size);
+  snprintf((*envp)[elems], var_size, "%s=%s", name, value);
+  (*envp)[elems + 1] = NULL;
 }
 
 void remove_ld_preload() {
@@ -144,13 +199,21 @@ int execve(const char* filename, char* const argv[], char* const envp[]) {
     }
     else if (isMPI(filename))     return old_execve(mpi_fpc, argv, new_envp);
     else if (isMPIPP(filename))   return old_execve(mpipp_fpc, argv, new_envp);
+    else if (isMPIFortran(filename)) {
+      add_env_variable(&new_envp, "FPC_ORIG_COMPILER", filename);
+      return old_execve(mpifort_fpc, argv, new_envp);
+    }
+    else if (isFortran(filename)) {
+      add_env_variable(&new_envp, "FPC_ORIG_COMPILER", filename);
+      return old_execve(fortran_fpc, argv, new_envp);
+    }
     return old_execve(filename, argv, envp); // else run original call
 }
 
 int execv(const char *path, char *const argv[]) {
     //printf("In execv: %s\n", path);
     //fflush(stdout);
-    if (isNVCC(path) || isClang(path) || isClangPP(path) || isMPI(path) || isMPIPP(path))
+    if (isNVCC(path) || isClang(path) || isClangPP(path) || isMPI(path) || isMPIPP(path) || isFortran(path) || isMPIFortran(path))
       remove_ld_preload();
     old_execv = dlsym(RTLD_NEXT, "execv");
 
@@ -159,13 +222,15 @@ int execv(const char *path, char *const argv[]) {
     else if (isClangPP(path)) return old_execv(clangpp_fpc, argv);
     else if (isMPI(path))     return old_execv(mpi_fpc, argv);
     else if (isMPIPP(path))   return old_execv(mpipp_fpc, argv);
+    else if (isMPIFortran(path)) return old_execv(mpifort_fpc, argv);
+    else if (isFortran(path)) return old_execv(fortran_fpc, argv);
     return old_execv(path, argv); // else run original call
 }
 
 int execvp (const char *file, char *const argv[]) {
     //printf("In execvp: %s\n", file);
     //fflush(stdout);
-    if (isNVCC(file) || isClang(file) || isClangPP(file) || isMPI(file) || isMPIPP(file))
+    if (isNVCC(file) || isClang(file) || isClangPP(file) || isMPI(file) || isMPIPP(file) || isFortran(file) || isMPIFortran(file))
       remove_ld_preload();
     old_execvp = dlsym(RTLD_NEXT, "execvp");
 
@@ -174,6 +239,8 @@ int execvp (const char *file, char *const argv[]) {
     else if (isClangPP(file)) return old_execvp(clangpp_fpc, argv);
     else if (isMPI(file))     return old_execvp(mpi_fpc, argv);
     else if (isMPIPP(file))   return old_execvp(mpipp_fpc, argv);
+    else if (isMPIFortran(file)) return old_execvp(mpifort_fpc, argv);
+    else if (isFortran(file)) return old_execvp(fortran_fpc, argv);
     return old_execvp(file, argv); // else run original call
 }
 
@@ -189,6 +256,14 @@ int execvpe(const char *file, char *const argv[], char *const envp[]) {
     else if (isClangPP(file)) return old_execvpe(clangpp_fpc, argv, new_envp);
     else if (isMPI(file))     return old_execvpe(mpi_fpc, argv, new_envp);
     else if (isMPIPP(file))   return old_execvpe(mpipp_fpc, argv, new_envp);
+    else if (isMPIFortran(file)) {
+      add_env_variable(&new_envp, "FPC_ORIG_COMPILER", file);
+      return old_execvpe(mpifort_fpc, argv, new_envp);
+    }
+    else if (isFortran(file)) {
+      add_env_variable(&new_envp, "FPC_ORIG_COMPILER", file);
+      return old_execvpe(fortran_fpc, argv, new_envp);
+    }
     return old_execvpe(file, argv, envp); // else run original call
 }
 

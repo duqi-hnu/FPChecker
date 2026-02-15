@@ -15,7 +15,22 @@ SUPPORTED_COMPILERS = set([
   'xlC', 
   'xlc++', 
   'xlc_r', 
-  'xlc++_r'
+  'xlc++_r',
+  'mpif77',
+  'mpif90',
+  'mpifort',
+  'gfortran',
+  'f77',
+  'f90',
+  'ifort',
+  'ifx',
+  'flang',
+  'flang-new',
+  'nvfortran',
+  'pgfortran',
+  'pgf90',
+  'pgf95',
+  'ftn'
 ])
 
 SUPPORTED_TOOLS = set([

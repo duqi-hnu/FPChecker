@@ -3,10 +3,22 @@
 import subprocess
 import sys
 import os
+import pathlib
 from colors import *
 
 #INTERCEPT_LIB = '/usr/workspace/wsa/laguna/fpchecker/FPChecker/interception_tool/intercept.so'
-INTERCEPT_LIB = os.path.dirname(os.path.abspath(__file__))+"/../lib/libfpchecker_intercept_lib.so"
+def _resolve_shared_library(lib_name: str) -> str:
+  base_path = pathlib.Path(__file__).resolve().parent.parent
+  candidates = [
+      base_path / 'lib' / lib_name,
+      base_path / 'lib64' / lib_name,
+  ]
+  for candidate in candidates:
+    if candidate.exists():
+      return str(candidate)
+  return str(candidates[0])
+
+INTERCEPT_LIB = _resolve_shared_library('libfpchecker_intercept_lib.so')
 
 def runBuildCommand(params):
   prGreen('*** FPChecker ***')

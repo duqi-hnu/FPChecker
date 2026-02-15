@@ -20,8 +20,19 @@ import strace_module
 #FPCHECKER_PATH      ='/usr/global/tools/fpchecker/blueos_3_ppc64le_ib_p9/fpchecker-0.1.3-clang-9.0.0'
 FPCHECKER_PATH      = str(pathlib.Path(__file__).parent.absolute())
 
+def _resolve_shared_library(lib_name: str) -> str:
+  base_path = pathlib.Path(__file__).resolve().parent.parent
+  candidates = [
+      base_path / 'lib' / lib_name,
+      base_path / 'lib64' / lib_name,
+  ]
+  for candidate in candidates:
+    if candidate.exists():
+      return str(candidate)
+  return str(candidates[0])
+
 # Clang version path
-FPCHECKER_LIB       = FPCHECKER_PATH+'/../lib/libfpchecker_plugin.so'
+FPCHECKER_LIB       = _resolve_shared_library('libfpchecker_plugin.so')
 FPCHECKER_RUNTIME   = FPCHECKER_PATH+'/../src/Runtime_plugin.h'
 FPCHECKER_PARSER    = FPCHECKER_PATH+'/expressions_parser.py'
 #FPCHECKER_PARSER    ='/usr/workspace/wsa/laguna/fpchecker/FPChecker/tracing_tool/expressions_parser.py'
@@ -33,7 +44,7 @@ CLANG_PLUGIN        ='-Xclang -load -Xclang '+FPCHECKER_LIB+' -Xclang -plugin -X
 LLVM_PASS_CLANG     =CLANG_PLUGIN+' -include '+FPCHECKER_RUNTIME+' -emit-llvm'
 
 # LLVM version path
-LLVM_PASS_LLVM = '-Xclang -load -Xclang ' + FPCHECKER_PATH + '/lib64/libfpchecker.so -include ./Runtime.h ' 
+LLVM_PASS_LLVM = '-Xclang -load -Xclang ' + _resolve_shared_library('libfpchecker.so') + ' -include ./Runtime.h ' 
 
 # --------------------------------------------------------------------------- #
 # --- Global Variables ------------------------------------------------------ #
@@ -42,8 +53,33 @@ LLVM_PASS_LLVM = '-Xclang -load -Xclang ' + FPCHECKER_PATH + '/lib64/libfpchecke
 # Options added to all clang commands by default
 ADD_OPTIONS = ['-Qunused-arguments', '-g']
 
-# File extensions that can have CUDA code
-CUDA_EXTENSION = ['.cu', '.cuda'] + ['.C', '.cc', '.cpp', '.CPP', '.c++', '.cp', '.cxx']
+# Source file extensions recognized in traced build commands.
+CUDA_EXTENSION = [
+  '.cu',
+  '.cuda',
+  '.c',
+  '.C',
+  '.cc',
+  '.cpp',
+  '.CPP',
+  '.c++',
+  '.cp',
+  '.cxx',
+  '.f',
+  '.for',
+  '.f77',
+  '.f90',
+  '.f95',
+  '.f03',
+  '.f08',
+  '.F',
+  '.FOR',
+  '.F77',
+  '.F90',
+  '.F95',
+  '.F03',
+  '.F08',
+]
 
 # Flags that will be added to nvcc when
 # it is called to compile instrumented code
