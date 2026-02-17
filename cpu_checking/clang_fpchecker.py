@@ -19,10 +19,22 @@ from fpc_logging import logMessage, verbose
 
 # Main installation path
 FPCHECKER_PATH      = str(pathlib.Path(__file__).parent.absolute())
+
+def _resolve_shared_library(lib_name: str) -> str:
+  base_path = pathlib.Path(__file__).resolve().parent.parent
+  candidates = [
+      base_path / 'lib' / lib_name,
+      base_path / 'lib64' / lib_name,
+  ]
+  for candidate in candidates:
+    if candidate.exists():
+      return str(candidate)
+  return str(candidates[0])
+
 if platform.system() == 'Darwin':
-  FPCHECKER_LIB       = FPCHECKER_PATH+'/../lib/libfpchecker_cpu.dylib'
+  FPCHECKER_LIB = _resolve_shared_library('libfpchecker_cpu.dylib')
 else:
-  FPCHECKER_LIB       = FPCHECKER_PATH+'/../lib/libfpchecker_cpu.so'
+  FPCHECKER_LIB = _resolve_shared_library('libfpchecker_cpu.so')
 FPCHECKER_RUNTIME   = FPCHECKER_PATH+'/../src/Runtime_cpu.h'
 #LLVM_PASS           = "-Xclang -load -Xclang " + FPCHECKER_LIB + " -include " + FPCHECKER_RUNTIME + ' -g '
 LLVM_PASS           = "-fpass-plugin=" + FPCHECKER_LIB + " -include " + FPCHECKER_RUNTIME + ' -g '

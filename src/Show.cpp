@@ -19,16 +19,22 @@ int main()
 #ifdef INSTALL_PREFIX
     std::string install_path = INSTALL_PREFIX;
     std::string lib_ext = SHARED_LIB_EXTENSION;
+    std::string install_libdir = "lib";
+#ifdef INSTALL_LIBDIR
+    install_libdir = INSTALL_LIBDIR;
+#endif
     std::cout << "Installation path: " << install_path << std::endl;
     std::cout << std::endl;
     std::cout << "Add this to CFLAGS and/or CXXFLAGS:" << std::endl;
-    std::cout << "-g -include " << install_path << "/src/Runtime_cpu.h -fpass-plugin=" << install_path << "/lib/libfpchecker_cpu" << SHARED_LIB_EXTENSION << std::endl;
+    std::cout << "-g -include " << install_path << "/src/Runtime_cpu.h -fpass-plugin=" << install_path << "/" << install_libdir << "/libfpchecker_cpu" << SHARED_LIB_EXTENSION << std::endl;
     std::cout << std::endl;
     std::cout << "Wrappers are located here:" << std::endl;
     std::cout << install_path << "/bin/clang-fpchecker" << std::endl;
     std::cout << install_path << "/bin/clang++-fpchecker" << std::endl;
     std::cout << install_path << "/bin/mpicc-fpchecker" << std::endl;
     std::cout << install_path << "/bin/mpicxx-fpchecker" << std::endl;
+    std::cout << install_path << "/bin/fortran-fpchecker" << std::endl;
+    std::cout << install_path << "/bin/mpifort-fpchecker" << std::endl;
 #else
     // This case should theoretically not happen if CMake is configured correctly
     std::cout

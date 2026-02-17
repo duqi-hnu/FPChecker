@@ -77,6 +77,8 @@ set(CLANG_WRAPPER "${CMAKE_INSTALL_PREFIX}/bin/clang-fpchecker")
 set(CLANGPP_WRAPPER "${CMAKE_INSTALL_PREFIX}/bin/clang++-fpchecker")
 set(MPI_WRAPPER "${CMAKE_INSTALL_PREFIX}/bin/mpicc-fpchecker")
 set(MPIPP_WRAPPER "${CMAKE_INSTALL_PREFIX}/bin/mpicxx-fpchecker")
+set(FORTRAN_WRAPPER "${CMAKE_INSTALL_PREFIX}/bin/fortran-fpchecker")
+set(MPIFORT_WRAPPER "${CMAKE_INSTALL_PREFIX}/bin/mpifort-fpchecker")
 configure_file(interception_tool/intercept.h.in intercept.h)
 
 # !!! We no longer builld the CUDA (old version) !!!
@@ -134,6 +136,7 @@ endif()
 target_compile_definitions(fpchecker-show
     PRIVATE # This definition is only needed by this target itself
     INSTALL_PREFIX="${CMAKE_INSTALL_PREFIX}"
+    INSTALL_LIBDIR="${CMAKE_INSTALL_LIBDIR}"
     SHARED_LIB_EXTENSION="${LIB_EXTENSION}"
 )
 
@@ -149,23 +152,33 @@ set(CMAKE_INSTALL_DEFAULT_DIRECTORY_PERMISSIONS
 
 if(APPLE)
 install(TARGETS fpchecker_cpu
-        LIBRARY DESTINATION "lib64"
+        LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}"
         PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_EXECUTE
 )
 else()
 #install(TARGETS fpchecker fpchecker_plugin fpchecker_intercept_lib fpchecker_cpu
 install(TARGETS fpchecker_intercept_lib fpchecker_cpu
-        LIBRARY DESTINATION "lib64"
+        LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}"
         PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_WRITE GROUP_EXECUTE WORLD_READ WORLD_EXECUTE
 )
 endif()
 
-# Install link for /lib
+# Create compatibility links for both lib and lib64 layouts.
+if(NOT "${CMAKE_INSTALL_LIBDIR}" STREQUAL "lib")
 install(CODE "execute_process( \
         COMMAND ${CMAKE_COMMAND} -E create_symlink \
-        ${CMAKE_INSTALL_PREFIX}/lib64 ${CMAKE_INSTALL_PREFIX}/lib )"
-        COMMENT "Creating link: /lib --> /lib64"
+        ${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_LIBDIR} ${CMAKE_INSTALL_PREFIX}/lib )"
+        COMMENT "Creating compatibility link: /lib --> /${CMAKE_INSTALL_LIBDIR}"
 )
+endif()
+
+if(NOT "${CMAKE_INSTALL_LIBDIR}" STREQUAL "lib64")
+install(CODE "execute_process( \
+        COMMAND ${CMAKE_COMMAND} -E create_symlink \
+        ${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_LIBDIR} ${CMAKE_INSTALL_PREFIX}/lib64 )"
+        COMMENT "Creating compatibility link: /lib64 --> /${CMAKE_INSTALL_LIBDIR}"
+)
+endif()
 
 #install(FILES "src/Runtime.h" "src/Runtime_plugin.h" "src/Runtime_parser.h" "src/Runtime_cpu.h" "src/FPC_Hashtable.h"
 install(FILES "src/Runtime_cpu.h" "src/FPC_Hashtable.h"
@@ -201,11 +214,14 @@ install(FILES
         "cpu_checking/cc_frontend.sh"
         "cpu_checking/cxx_mpi_frontend.sh"
         "cpu_checking/cxx_frontend.sh"
+        "cpu_checking/fortran_frontend.sh"
+        "cpu_checking/fortran_mpi_frontend.sh"
         "cpu_checking/clang_fpchecker.py"
         "cpu_checking/colors.py"
         "cpu_checking/exceptions.py"
         "cpu_checking/fpc_create_report.py"
         "cpu_checking/fpc_logging.py"
+        "cpu_checking/fortran_fpchecker.py"
         "cpu_checking/line_highlighting.py"
         "cpu_checking/mpicc_fpchecker.py"
         DESTINATION cpu_checking
@@ -290,6 +306,18 @@ install(CODE "execute_process( COMMAND ${CMAKE_COMMAND} -E create_symlink \
 
 install(CODE "execute_process( COMMAND ${CMAKE_COMMAND} -E create_symlink \
         ${CMAKE_INSTALL_PREFIX}/cpu_checking/cc_mpi_frontend.sh ${CMAKE_INSTALL_PREFIX}/bin/mpicc-fpchecker )"
+)
+
+install(CODE "execute_process( COMMAND ${CMAKE_COMMAND} -E create_symlink \
+        ${CMAKE_INSTALL_PREFIX}/cpu_checking/fortran_frontend.sh ${CMAKE_INSTALL_PREFIX}/bin/fortran-fpchecker )"
+)
+
+install(CODE "execute_process( COMMAND ${CMAKE_COMMAND} -E create_symlink \
+        ${CMAKE_INSTALL_PREFIX}/cpu_checking/fortran_mpi_frontend.sh ${CMAKE_INSTALL_PREFIX}/bin/mpifort-fpchecker )"
+)
+
+install(CODE "execute_process( COMMAND ${CMAKE_COMMAND} -E create_symlink \
+        ${CMAKE_INSTALL_PREFIX}/cpu_checking/fortran_mpi_frontend.sh ${CMAKE_INSTALL_PREFIX}/bin/mpif90-fpchecker )"
 )
 
 install(TARGETS fpchecker-show

@@ -8,6 +8,8 @@
 #cmakedefine CLANGPP_WRAPPER "@CLANGPP_WRAPPER@"
 #cmakedefine MPI_WRAPPER "@MPI_WRAPPER@"
 #cmakedefine MPIPP_WRAPPER "@MPIPP_WRAPPER@"
+#cmakedefine FORTRAN_WRAPPER "@FORTRAN_WRAPPER@"
+#cmakedefine MPIFORT_WRAPPER "@MPIFORT_WRAPPER@"
 
 #endif /* INTERCEPT_H */
 
